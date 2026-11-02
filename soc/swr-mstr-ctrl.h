@@ -206,6 +206,9 @@ struct swr_mstr_ctrl {
 	unsigned int read_data;
 #endif
 	struct proc_dir_entry *swr_mstr_ctrl_proc_entry;
+#ifdef OPLUS_ARCH_EXTENDS
+	struct delayed_work adsp_ssr_work;
+#endif /* OPLUS_ARCH_EXTENDS */
 };
 
 #endif /* _SWR_WCD_CTRL_H */
