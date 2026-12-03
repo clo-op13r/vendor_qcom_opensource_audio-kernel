@@ -36,6 +36,17 @@ LOCAL_MODULE_KO_DIRS += asoc/codecs/wcd939x/wcd939x_slave_dlkm.ko
 LOCAL_MODULE_KO_DIRS += asoc/codecs/wcd9378/wcd9378_dlkm.ko
 LOCAL_MODULE_KO_DIRS += asoc/codecs/wcd9378/wcd9378_slave_dlkm.ko
 LOCAL_MODULE_KO_DIRS += asoc/codecs/hdmi_dlkm.ko
+LOCAL_MODULE_KO_DIRS += oplus/qcom/oplus_audio_extend.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/tfa98xx-v6/oplus_audio_tfa98xx_v6.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/aw882xx/oplus_audio_aw882xx.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/fsa44xx/fsa4480-i2c.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/sipa/oplus_audio_sipa.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/usbc_switch/oplus_usbc_switch.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/sipa/oplus_audio_sipa_tuning.ko
+LOCAL_MODULE_KO_DIRS += oplus/codecs/aw87xxx/oplus_audio_aw87xxx.ko
+LOCAL_MODULE_KO_DIRS += oplus/qcom/oplus_speaker_manager/oplus_audio_pa_manager.ko
+LOCAL_MODULE_KO_DIRS += oplus/oplus_audio_daemon/oplus_audio_daemon.ko
+LOCAL_MODULE_KO_DIRS += oplus/oplus_audio_netlink/oplus_audio_netlink.ko
 endif
 
 ifeq ($(call is-board-platform-in-list,sun tuna),true)
