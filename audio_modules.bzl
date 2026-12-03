@@ -141,6 +141,7 @@ audio_modules.register(
             ":%b_q6_notifier_dlkm",
             ":%b_snd_event_dlkm",
             ":%b_swr_dlkm",
+            ":%b_adsp_loader_dlkm",
 	],
 )
 audio_modules.register(
@@ -208,7 +209,10 @@ audio_modules.register(
             "sun.c"
         ]
     },
-    deps = [":%b_spf_core_dlkm",
+    deps = [
+        ":oplus_speaker_headers",
+        ":%b_oplus_audio_extend",
+        ":%b_oplus_audio_pa_manager",":%b_spf_core_dlkm",
             ":%b_audio_prm_dlkm",
             ":%b_wcd_core_dlkm",
             ":%b_lpass_cdc_dlkm",
@@ -635,6 +639,7 @@ audio_modules.register(
     ],
     deps = [":sipa_headers",
             ":oplus_speaker_headers",
+            ":%b_oplus_audio_pa_manager",
     ],
 )
 audio_modules.register(
@@ -646,6 +651,8 @@ audio_modules.register(
         "sipa_tuning_if.c",
     ],
     deps = [":sipa_headers",
+            ":%b_oplus_audio_pa_manager",
+            ":%b_oplus_audio_sipa",
            ],
 )
 audio_modules.register(
@@ -667,6 +674,7 @@ audio_modules.register(
     srcs = [
         "oplus_audio_daemon_kernel.c",
     ],
+    deps = [":%b_adsp_loader_dlkm"],
 )
 # add for oplus audio netlink kernel communication
 # >>>>  oplus audio netlink kernel MODULES <<<<
@@ -694,6 +702,7 @@ audio_modules.register(
     ],
     deps = [":aw87xxx_headers",
             ":oplus_speaker_headers",
+            ":%b_oplus_audio_pa_manager",
     ],
 )
 #endif /* OPLUS_ARCH_EXTENDS */

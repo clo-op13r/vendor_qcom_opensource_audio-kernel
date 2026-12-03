@@ -428,7 +428,6 @@ void msm_audio_delete_fd_entry(void *handle, int handle_fd)
 		pr_err("%s Invalid handle or fd\n", __func__);
 		return;
 	}
-#endif /* OPLUS_ARCH_EXTENDS */
 
 	mutex_lock(&(msm_audio_ion_fd_list.list_mutex));
 	list_for_each_safe(ptr, next,

@@ -20,7 +20,7 @@
 
 #ifdef OPLUS_ARCH_EXTENDS
 /* Add for decouple haptics driver from snd card */
-static int  haptics_probe_retry = 0;
+static int __maybe_unused haptics_probe_retry = 0;
 #endif /* OPLUS_ARCH_EXTENDS */
 
 #define HAPTICS_RATES (SNDRV_PCM_RATE_8000 | SNDRV_PCM_RATE_16000 |\
@@ -639,7 +639,7 @@ static const struct snd_soc_component_driver dummy_swr_haptics_component = {
 	.num_dapm_widgets = ARRAY_SIZE(dummy_haptics_comp_dapm_widgets),
 };
 
-static struct snd_soc_dai_driver dummy_haptics_dai[] = {
+static struct snd_soc_dai_driver __maybe_unused dummy_haptics_dai[] = {
 	{
 		.name = "swr_haptics",
 	},

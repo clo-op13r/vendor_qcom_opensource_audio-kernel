@@ -88,6 +88,12 @@
 #define STEREO_SPEAKER  2
 #define QUAD_SPEAKER    4
 
+enum {
+	WCD937X_DEV_INDEX,
+	WCD939X_DEV_INDEX,
+	WCD9378_DEV_INDEX,
+};
+
 struct msm_asoc_mach_data {
 	struct snd_info_entry *codec_root;
 	struct msm_common_pdata *common_pdata;

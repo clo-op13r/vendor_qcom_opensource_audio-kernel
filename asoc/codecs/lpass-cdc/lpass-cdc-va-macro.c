@@ -1004,7 +1004,7 @@ static int lpass_cdc_va_macro_tx_mixer_put(struct snd_kcontrol *kcontrol,
 				clear_bit(dec_id, &va_priv->active_ch_mask[dai_id]);
 				va_priv->active_ch_cnt[dai_id]--;
 			} else {
-				pr_err("%s: dai_id:%d, active_ch_cnt: %d\n", __func__,
+				pr_err("%s: dai_id:%d, active_ch_cnt: %lu\n", __func__,
 					dai_id, va_priv->active_ch_cnt[dai_id]);
 			}
 #endif /* OPLUS_ARCH_EXTENDS */

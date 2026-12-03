@@ -38,6 +38,8 @@ def define_pineapple():
             "wsa884x_dlkm",
             "wcd938x_dlkm",
             "wcd938x_slave_dlkm",
+            "wcd9378_dlkm",
+            "wcd9378_slave_dlkm",
             "wcd939x_dlkm",
             "wcd939x_slave_dlkm",
             "oplus_audio_extend",
