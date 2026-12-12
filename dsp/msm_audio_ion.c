@@ -424,7 +424,7 @@ void msm_audio_delete_fd_entry(void *handle, int handle_fd)
 	struct msm_audio_fd_data *msm_audio_fd_data = NULL;
 	struct list_head *ptr, *next;
 
-	if (!handle || !handle_fd) {
+	if (!handle || handle_fd < 0) {
 		pr_err("%s Invalid handle or fd\n", __func__);
 		return;
 	}
@@ -544,7 +544,6 @@ static int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 		return -EINVAL;
 	}
 
-	/* bufsz should be 0 and fd shouldn't be 0 as of now */
 	*dma_buf = dma_buf_get(fd);
 	pr_debug("%s: dma_buf =%pK, fd=%d\n", __func__, *dma_buf, fd);
 	if (IS_ERR_OR_NULL((void *)(*dma_buf))) {
@@ -558,7 +557,7 @@ static int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 		if (rc) {
 			pr_err("%s: could not get flags for the dma_buf\n",
 				__func__);
-			goto err_ion_flag;
+			goto put_dma_buf;
 		}
 	}
 	if (ion_data->smmu_enabled) {
@@ -570,11 +569,13 @@ static int msm_audio_ion_import(struct dma_buf **dma_buf, int fd,
 		pr_debug("%s: mapped address = %pK, size=%zd\n", __func__,
 				iosys_vmap->vaddr, bufsz);
 	} else {
-		msm_audio_dma_buf_map(*dma_buf, paddr, plen, true, ion_data);
+		rc = msm_audio_dma_buf_map(*dma_buf, paddr, plen, true, ion_data);
+		if (rc)
+			goto put_dma_buf;
 	}
 	return 0;
 
-err_ion_flag:
+put_dma_buf:
 	dma_buf_put(*dma_buf);
 err:
 	*dma_buf = NULL;
@@ -734,9 +735,11 @@ static long msm_audio_ion_ioctl(struct file *file, unsigned int ioctl_num,
 	pr_debug("%s ioctl num %u\n", __func__, ioctl_num);
 	switch (ioctl_num) {
 	case IOCTL_MAP_PHYS_ADDR:
-		iosys_vmap = kzalloc(sizeof(struct msm_audio_fd_data), GFP_KERNEL);
-		if (!iosys_vmap)
-			return -ENOMEM;
+		if (ion_data->smmu_enabled) {
+			iosys_vmap = kzalloc(sizeof(*iosys_vmap), GFP_KERNEL);
+			if (!iosys_vmap)
+				return -ENOMEM;
+		}
 		msm_audio_fd_data = kzalloc((sizeof(struct msm_audio_fd_data)),
 					GFP_KERNEL);
 		if (!msm_audio_fd_data) {
