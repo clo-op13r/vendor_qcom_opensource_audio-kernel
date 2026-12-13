@@ -583,7 +583,6 @@ static int swrm_clk_request(struct swr_mstr_ctrl *swrm, bool enable)
 					dev_err_ratelimited(swrm->dev,
 						"%s: core vote request failed\n",
 						__func__);
-					swrm->core_vote(swrm->handle, false);
 					goto exit;
 				}
 				ret = swrm->core_vote(swrm->handle, false);
@@ -634,16 +633,13 @@ static int swrm_ahb_write(struct swr_mstr_ctrl *swrm,
 		}
 	} else {
 		vote_ret = swrm_core_vote_request(swrm, true);
-		if (vote_ret == -ENOTSYNC)
-			goto err_vote;
-		else if (vote_ret)
+		if (vote_ret)
 			goto err;
 	}
 
 	iowrite32(temp, swrm->swrm_dig_base + reg);
 	if (is_swr_clk_needed(swrm))
 		swrm_clk_request(swrm, FALSE);
-err_vote:
 	if (!is_swr_clk_needed(swrm))
 		swrm_core_vote_request(swrm, false);
 err:
@@ -671,9 +667,7 @@ static int swrm_ahb_read(struct swr_mstr_ctrl *swrm,
 		}
 	} else {
 		vote_ret = swrm_core_vote_request(swrm, true);
-		if (vote_ret == -ENOTSYNC)
-			goto err_vote;
-		else if (vote_ret)
+		if (vote_ret)
 			goto err;
 	}
 
@@ -681,7 +675,6 @@ static int swrm_ahb_read(struct swr_mstr_ctrl *swrm,
 	*value = temp;
 	if (is_swr_clk_needed(swrm))
 		swrm_clk_request(swrm, FALSE);
-err_vote:
 	if (!is_swr_clk_needed(swrm))
 		swrm_core_vote_request(swrm, false);
 err:
@@ -2866,6 +2859,7 @@ static irqreturn_t swrm_wakeup_interrupt(int irq, void *dev)
 	if (swrm->wake_irq > 0) {
 		if (unlikely(!irq_get_irq_data(swrm->wake_irq))) {
 			pr_err_ratelimited("%s: irq data is NULL\n", __func__);
+			swrm_unlock_sleep(swrm);
 			return IRQ_NONE;
 		}
 		mutex_lock(&swrm->irq_lock);
@@ -2874,9 +2868,10 @@ static irqreturn_t swrm_wakeup_interrupt(int irq, void *dev)
 			disable_irq_nosync(swrm->wake_irq);
 		mutex_unlock(&swrm->irq_lock);
 	}
-	pm_runtime_get_sync(swrm->dev);
-	pm_runtime_mark_last_busy(swrm->dev);
-	pm_runtime_put_autosuspend(swrm->dev);
+	if (pm_runtime_resume_and_get(swrm->dev) >= 0) {
+		pm_runtime_mark_last_busy(swrm->dev);
+		pm_runtime_put_autosuspend(swrm->dev);
+	}
 	swrm_unlock_sleep(swrm);
 exit:
 	return ret;
@@ -2903,9 +2898,10 @@ static void swrm_wakeup_work(struct work_struct *work)
 		dev_err(swrm->dev, "%s Failed to hold suspend\n", __func__);
 		goto exit;
 	}
-	pm_runtime_get_sync(swrm->dev);
-	pm_runtime_mark_last_busy(swrm->dev);
-	pm_runtime_put_autosuspend(swrm->dev);
+	if (pm_runtime_resume_and_get(swrm->dev) >= 0) {
+		pm_runtime_mark_last_busy(swrm->dev);
+		pm_runtime_put_autosuspend(swrm->dev);
+	}
 	swrm_unlock_sleep(swrm);
 exit:
 	pm_relax(swrm->dev);
@@ -3027,6 +3023,8 @@ static int swrm_init_port_params(struct swr_master *mstr, u32 dev_num,
 static void swrm_device_wakeup_vote(struct swr_master *mstr)
 {
 	struct swr_mstr_ctrl *swrm = swr_get_ctrl_data(mstr);
+	bool hw_core_voted = false;
+	bool aud_core_voted = false;
 
 	if (!swrm) {
 		pr_err_ratelimited("%s: Invalid handle to swr controller\n",
@@ -3037,14 +3035,28 @@ static void swrm_device_wakeup_vote(struct swr_master *mstr)
 		dev_err_ratelimited(swrm->dev, "%s Failed to hold suspend\n", __func__);
 		return;
 	}
-	if (swrm_request_hw_vote(swrm, LPASS_HW_CORE, true))
+	if (!swrm_request_hw_vote(swrm, LPASS_HW_CORE, true))
+		hw_core_voted = true;
+	else
 		dev_err_ratelimited(swrm->dev, "%s:lpass core hw enable failed\n",
 			__func__);
-	if (swrm_request_hw_vote(swrm, LPASS_AUDIO_CORE, true))
+	if (!swrm_request_hw_vote(swrm, LPASS_AUDIO_CORE, true))
+		aud_core_voted = true;
+	else
 		dev_err_ratelimited(swrm->dev, "%s:lpass audio hw enable failed\n",
 			__func__);
 
-	pm_runtime_get_sync(swrm->dev);
+	if (pm_runtime_resume_and_get(swrm->dev) < 0) {
+		dev_err_ratelimited(swrm->dev, "%s: runtime resume failed\n",
+			__func__);
+		if (aud_core_voted)
+			swrm_request_hw_vote(swrm, LPASS_AUDIO_CORE, false);
+		if (hw_core_voted)
+			swrm_request_hw_vote(swrm, LPASS_HW_CORE, false);
+		swrm_unlock_sleep(swrm);
+		return;
+	}
+	swrm->wakeup_votes++;
 }
 
 static void swrm_device_wakeup_unvote(struct swr_master *mstr)
@@ -3056,6 +3068,10 @@ static void swrm_device_wakeup_unvote(struct swr_master *mstr)
 			__func__);
 		return;
 	}
+	if (swrm->wakeup_votes <= 0)
+		return;
+	swrm->wakeup_votes--;
+
 	pm_runtime_mark_last_busy(swrm->dev);
 	pm_runtime_put_autosuspend(swrm->dev);
 
@@ -3508,6 +3524,7 @@ static int swrm_probe(struct platform_device *pdev)
 	mutex_init(&swrm->pm_lock);
 	mutex_init(&swrm->runtime_lock);
 	swrm->wlock_holders = 0;
+	swrm->wakeup_votes = 0;
 	swrm->pm_state = SWRM_PM_SLEEPABLE;
 	init_waitqueue_head(&swrm->pm_wq);
 	cpu_latency_qos_add_request(&swrm->pm_qos_req,
@@ -4553,6 +4570,11 @@ static bool swrm_lock_sleep(struct swr_mstr_ctrl *swrm)
 static void swrm_unlock_sleep(struct swr_mstr_ctrl *swrm)
 {
 	mutex_lock(&swrm->pm_lock);
+	if (swrm->wlock_holders <= 0) {
+		swrm->wlock_holders = 0;
+		mutex_unlock(&swrm->pm_lock);
+		return;
+	}
 	if (--swrm->wlock_holders == 0) {
 		dev_dbg(swrm->dev, "%s: releasing wake lock pm_state %d -> %d\n",
 			 __func__, swrm->pm_state, SWRM_PM_SLEEPABLE);

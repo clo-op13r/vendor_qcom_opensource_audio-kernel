@@ -181,6 +181,7 @@ struct swr_mstr_ctrl {
 	enum swrm_pm_state pm_state;
 	wait_queue_head_t pm_wq;
 	int wlock_holders;
+	int wakeup_votes;
 	u32 intr_mask;
 	struct port_params **port_param;
 	struct clk *lpass_core_hw_vote;
